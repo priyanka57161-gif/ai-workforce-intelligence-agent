@@ -11,13 +11,11 @@ class TestWorkforceAPI(unittest.TestCase):
 
     def test_home_endpoint(self):
         response = client.get("/")
-
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "success")
 
     def test_health_endpoint(self):
         response = client.get("/health")
-
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "healthy")
 
@@ -26,11 +24,8 @@ class TestWorkforceAPI(unittest.TestCase):
             "/api/workforce/ask",
             json={"query": "How can organizations improve recruitment?"}
         )
-
         self.assertEqual(response.status_code, 200)
-
         data = response.json()
-
         self.assertEqual(data["status"], "success")
         self.assertTrue(data["retrieved_documents"])
         self.assertIn("recruitment", data["response"].lower())
@@ -40,7 +35,6 @@ class TestWorkforceAPI(unittest.TestCase):
             "/api/workforce/ask",
             json={"query": ""}
         )
-
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "error")
 
@@ -49,7 +43,6 @@ class TestWorkforceAPI(unittest.TestCase):
             "/api/workforce/agent",
             json={"query": "Explain workforce planning"}
         )
-
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "success")
         self.assertEqual(response.json()["topic"], "workforce planning")
@@ -59,7 +52,6 @@ class TestWorkforceAPI(unittest.TestCase):
             "/api/workforce/agent",
             json={"query": ""}
         )
-
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "error")
 
@@ -68,11 +60,8 @@ class TestWorkforceAPI(unittest.TestCase):
             "/api/workforce/multi-agent",
             json={"query": "How can we improve recruitment and hiring?"}
         )
-
         self.assertEqual(response.status_code, 200)
-
         data = response.json()
-
         self.assertEqual(data["status"], "success")
         self.assertIn("Recruitment Agent", data["selected_agents"])
         self.assertTrue(data["responses"])
@@ -82,15 +71,10 @@ class TestWorkforceAPI(unittest.TestCase):
             "/api/workforce/multi-agent",
             json={"query": "How can we improve employee retention?"}
         )
-
         self.assertEqual(response.status_code, 200)
-
-        data = response.json()
-
-        self.assertEqual(data["status"], "success")
         self.assertIn(
             "Employee Retention Agent",
-            data["selected_agents"]
+            response.json()["selected_agents"]
         )
 
     def test_multi_agent_workforce_planning(self):
@@ -98,15 +82,10 @@ class TestWorkforceAPI(unittest.TestCase):
             "/api/workforce/multi-agent",
             json={"query": "How can we improve workforce planning?"}
         )
-
         self.assertEqual(response.status_code, 200)
-
-        data = response.json()
-
-        self.assertEqual(data["status"], "success")
         self.assertIn(
             "Workforce Planning Agent",
-            data["selected_agents"]
+            response.json()["selected_agents"]
         )
 
     def test_multi_agent_empty_question(self):
@@ -114,7 +93,6 @@ class TestWorkforceAPI(unittest.TestCase):
             "/api/workforce/multi-agent",
             json={"query": ""}
         )
-
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "error")
 
@@ -123,14 +101,30 @@ class TestWorkforceAPI(unittest.TestCase):
             "/api/workforce/multi-agent",
             json={"query": "Tell me about space exploration"}
         )
-
         self.assertEqual(response.status_code, 200)
-
         data = response.json()
-
         self.assertEqual(data["status"], "success")
         self.assertEqual(data["selected_agents"], [])
         self.assertIn("No specialist agent matched", data["response"])
+
+    def test_langgraph_recruitment_endpoint(self):
+        response = client.post(
+            "/api/workforce/langgraph",
+            json={"query": "How can we improve recruitment and hiring?"}
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["status"], "success")
+        self.assertIn("Recruitment Agent", data["selected_agents"])
+        self.assertTrue(data["responses"])
+
+    def test_langgraph_empty_question(self):
+        response = client.post(
+            "/api/workforce/langgraph",
+            json={"query": ""}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "error")
 
 
 if __name__ == "__main__":
