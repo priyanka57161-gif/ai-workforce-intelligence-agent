@@ -63,6 +63,75 @@ class TestWorkforceAPI(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "error")
 
+    def test_multi_agent_recruitment(self):
+        response = client.post(
+            "/api/workforce/multi-agent",
+            json={"query": "How can we improve recruitment and hiring?"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        data = response.json()
+
+        self.assertEqual(data["status"], "success")
+        self.assertIn("Recruitment Agent", data["selected_agents"])
+        self.assertTrue(data["responses"])
+
+    def test_multi_agent_employee_retention(self):
+        response = client.post(
+            "/api/workforce/multi-agent",
+            json={"query": "How can we improve employee retention?"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        data = response.json()
+
+        self.assertEqual(data["status"], "success")
+        self.assertIn(
+            "Employee Retention Agent",
+            data["selected_agents"]
+        )
+
+    def test_multi_agent_workforce_planning(self):
+        response = client.post(
+            "/api/workforce/multi-agent",
+            json={"query": "How can we improve workforce planning?"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        data = response.json()
+
+        self.assertEqual(data["status"], "success")
+        self.assertIn(
+            "Workforce Planning Agent",
+            data["selected_agents"]
+        )
+
+    def test_multi_agent_empty_question(self):
+        response = client.post(
+            "/api/workforce/multi-agent",
+            json={"query": ""}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "error")
+
+    def test_multi_agent_unknown_question(self):
+        response = client.post(
+            "/api/workforce/multi-agent",
+            json={"query": "Tell me about space exploration"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        data = response.json()
+
+        self.assertEqual(data["status"], "success")
+        self.assertEqual(data["selected_agents"], [])
+        self.assertIn("No specialist agent matched", data["response"])
+
 
 if __name__ == "__main__":
     unittest.main()
