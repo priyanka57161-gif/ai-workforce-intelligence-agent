@@ -82,7 +82,10 @@ def handle_unknown_query(state: WorkforceState) -> WorkforceState:
     return {
         **state,
         "responses": [],
-        "response": state["rag_response"]
+        "response": (
+            "No specialist agent matched your question. "
+            + state["rag_response"]
+        )
     }
 
 
