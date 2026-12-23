@@ -10,3 +10,4 @@ sentence-transformers
 pytest
 httpx
 scikit-learn
+requests
