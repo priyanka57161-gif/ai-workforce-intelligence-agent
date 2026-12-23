@@ -1,12 +1,13 @@
 from typing import List, Dict
-import re
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 
 class WorkforceKnowledgeBase:
     """
     Local workforce knowledge base.
-    Stores and retrieves relevant information
-    for Retrieval-Augmented Generation (RAG).
+    Retrieves relevant documents using TF-IDF
+    vectorization and cosine similarity.
     """
 
     def __init__(self):
@@ -76,49 +77,59 @@ class WorkforceKnowledgeBase:
             }
         ]
 
-    @staticmethod
-    def tokenize(text: str) -> set:
-        """Convert text into normalized keywords."""
-        return set(re.findall(r"[a-z0-9]+", text.lower()))
+        self.vectorizer = TfidfVectorizer(
+            stop_words="english",
+            ngram_range=(1, 2)
+        )
+
+        self.document_texts = [
+            document["topic"] + " " + document["content"]
+            for document in self.documents
+        ]
+
+        self.document_vectors = self.vectorizer.fit_transform(
+            self.document_texts
+        )
 
     def retrieve(self, query: str, top_k: int = 3) -> List[Dict]:
         """
-        Retrieve the most relevant documents using
-        keyword-based similarity scoring.
+        Retrieve relevant documents using TF-IDF
+        and cosine similarity.
         """
 
         if not query or not query.strip():
             return []
 
-        query_words = self.tokenize(query)
+        query_vector = self.vectorizer.transform([query])
 
-        if not query_words:
-            return []
+        similarity_scores = cosine_similarity(
+            query_vector,
+            self.document_vectors
+        ).flatten()
 
-        scored_documents = []
+        ranked_indices = similarity_scores.argsort()[::-1]
 
-        for document in self.documents:
-            document_words = self.tokenize(
-                document["topic"] + " " + document["content"]
-            )
+        results = []
 
-            matched_words = query_words.intersection(document_words)
-            score = len(matched_words)
+        for index in ranked_indices:
+            score = float(similarity_scores[index])
 
-            if score > 0:
-                scored_documents.append({
-                    "id": document["id"],
-                    "topic": document["topic"],
-                    "content": document["content"],
-                    "relevance_score": score
-                })
+            if score <= 0:
+                continue
 
-        scored_documents.sort(
-            key=lambda item: item["relevance_score"],
-            reverse=True
-        )
+            document = self.documents[index]
 
-        return scored_documents[:max(1, top_k)]
+            results.append({
+                "id": document["id"],
+                "topic": document["topic"],
+                "content": document["content"],
+                "relevance_score": round(score, 4)
+            })
+
+            if len(results) >= max(1, top_k):
+                break
+
+        return results
 
 
 knowledge_base = WorkforceKnowledgeBase()
@@ -127,4 +138,4 @@ knowledge_base = WorkforceKnowledgeBase()
 def retrieve_knowledge(query: str, top_k: int = 3) -> List[Dict]:
     """Public function for retrieving workforce knowledge."""
     return knowledge_base.retrieve(query, top_k)
-  
+    
