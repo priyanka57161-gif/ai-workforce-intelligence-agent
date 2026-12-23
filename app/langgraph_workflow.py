@@ -43,7 +43,7 @@ def classify_query(state: WorkforceState) -> WorkforceState:
 
 
 def run_specialist_agents(state: WorkforceState) -> WorkforceState:
-    """Run specialist agents with retrieved knowledge context."""
+    """Run specialist agents using retrieved knowledge context."""
 
     query = state["query"]
     context = state["rag_response"]
@@ -54,20 +54,10 @@ def run_specialist_agents(state: WorkforceState) -> WorkforceState:
         if agent.name in state["selected_agents"]
     ]
 
-    responses = []
-
-    for agent in selected:
-        prompt = agent.create_prompt(
-            query=query,
-            context=context
-        )
-
-        agent_result = agent.respond(query)
-
-        agent_result["prompt"] = prompt
-        agent_result["context_used"] = context
-
-        responses.append(agent_result)
+    responses = [
+        agent.respond(query, context)
+        for agent in selected
+    ]
 
     specialist_response = " ".join(
         item["response"] for item in responses
@@ -99,8 +89,6 @@ def handle_unknown_query(state: WorkforceState) -> WorkforceState:
 
 
 def choose_next_step(state: WorkforceState) -> str:
-    """Route workflow based on specialist agent selection."""
-
     if state["selected_agents"]:
         return "specialists"
 
@@ -108,8 +96,6 @@ def choose_next_step(state: WorkforceState) -> str:
 
 
 def build_workforce_graph():
-    """Build and compile the contextual RAG multi-agent workflow."""
-
     workflow = StateGraph(WorkforceState)
 
     workflow.add_node("retrieve", retrieve_workforce_knowledge)
@@ -139,8 +125,6 @@ workforce_graph = build_workforce_graph()
 
 
 def run_langgraph_workforce(query: str) -> Dict[str, Any]:
-    """Run the contextual RAG multi-agent workflow."""
-
     if not query or not query.strip():
         return {
             "status": "error",
