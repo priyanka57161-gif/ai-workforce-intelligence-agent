@@ -1,6 +1,8 @@
+import os
 from typing import Dict, List
 
 from app.prompts import build_workforce_prompt
+from app.llm import generate_ai_response
 
 
 class BaseWorkforceAgent:
@@ -25,18 +27,52 @@ class BaseWorkforceAgent:
         )
 
     def create_prompt(self, query: str, context: str = "") -> str:
-        """Create a structured prompt for the specialist agent."""
-
         return build_workforce_prompt(
             query=query,
             topic=self.topic,
             context=context
         )
 
-    def respond(self, query: str) -> Dict:
+    def respond(self, query: str, context: str = "") -> Dict:
         raise NotImplementedError(
             "Specialist agents must implement respond()."
         )
+
+    def generate_response(
+        self,
+        query: str,
+        context: str,
+        fallback_response: str
+    ) -> Dict:
+        prompt = self.create_prompt(query, context)
+
+        use_local_llm = (
+            os.getenv("USE_LOCAL_LLM", "false").lower() == "true"
+        )
+
+        if use_local_llm:
+            try:
+                response = generate_ai_response(prompt)
+                response_source = "ollama"
+            except RuntimeError as error:
+                response = (
+                    f"{fallback_response} "
+                    f"Local LLM unavailable: {error}"
+                )
+                response_source = "fallback"
+        else:
+            response = fallback_response
+            response_source = "rule-based"
+
+        return {
+            "agent": self.name,
+            "topic": self.topic,
+            "query": query,
+            "prompt": prompt,
+            "context_used": context,
+            "response": response,
+            "response_source": response_source
+        }
 
 
 class RecruitmentAgent(BaseWorkforceAgent):
@@ -57,20 +93,16 @@ class RecruitmentAgent(BaseWorkforceAgent):
             ]
         )
 
-    def respond(self, query: str) -> Dict:
-        prompt = self.create_prompt(query)
-
-        return {
-            "agent": self.name,
-            "topic": self.topic,
-            "query": query,
-            "prompt": prompt,
-            "response": (
+    def respond(self, query: str, context: str = "") -> Dict:
+        return self.generate_response(
+            query,
+            context,
+            (
                 "Recruitment can be improved through clear job "
                 "requirements, candidate sourcing, resume screening, "
                 "structured interviews, and consistent selection criteria."
             )
-        }
+        )
 
 
 class EmployeeRetentionAgent(BaseWorkforceAgent):
@@ -91,20 +123,16 @@ class EmployeeRetentionAgent(BaseWorkforceAgent):
             ]
         )
 
-    def respond(self, query: str) -> Dict:
-        prompt = self.create_prompt(query)
-
-        return {
-            "agent": self.name,
-            "topic": self.topic,
-            "query": query,
-            "prompt": prompt,
-            "response": (
+    def respond(self, query: str, context: str = "") -> Dict:
+        return self.generate_response(
+            query,
+            context,
+            (
                 "Employee retention can be strengthened through "
                 "career development, recognition, employee engagement, "
                 "regular feedback, and a positive workplace culture."
             )
-        }
+        )
 
 
 class WorkforcePlanningAgent(BaseWorkforceAgent):
@@ -125,21 +153,17 @@ class WorkforcePlanningAgent(BaseWorkforceAgent):
             ]
         )
 
-    def respond(self, query: str) -> Dict:
-        prompt = self.create_prompt(query)
-
-        return {
-            "agent": self.name,
-            "topic": self.topic,
-            "query": query,
-            "prompt": prompt,
-            "response": (
+    def respond(self, query: str, context: str = "") -> Dict:
+        return self.generate_response(
+            query,
+            context,
+            (
                 "Workforce planning involves forecasting staffing "
                 "requirements, identifying skill gaps, evaluating "
                 "current capabilities, and allocating resources "
                 "to meet organizational goals."
             )
-        }
+        )
 
 
 recruitment_agent = RecruitmentAgent()
