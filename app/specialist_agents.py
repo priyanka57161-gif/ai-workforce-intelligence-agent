@@ -1,18 +1,36 @@
 from typing import Dict, List
 
+from app.prompts import build_workforce_prompt
+
 
 class BaseWorkforceAgent:
     """Base class for workforce specialist agents."""
 
-    def __init__(self, name: str, keywords: List[str]):
+    def __init__(
+        self,
+        name: str,
+        topic: str,
+        keywords: List[str]
+    ):
         self.name = name
+        self.topic = topic
         self.keywords = keywords
 
     def can_handle(self, query: str) -> bool:
         normalized_query = query.lower()
+
         return any(
             keyword in normalized_query
             for keyword in self.keywords
+        )
+
+    def create_prompt(self, query: str, context: str = "") -> str:
+        """Create a structured prompt for the specialist agent."""
+
+        return build_workforce_prompt(
+            query=query,
+            topic=self.topic,
+            context=context
         )
 
     def respond(self, query: str) -> Dict:
@@ -27,6 +45,7 @@ class RecruitmentAgent(BaseWorkforceAgent):
     def __init__(self):
         super().__init__(
             "Recruitment Agent",
+            "recruitment",
             [
                 "recruitment",
                 "hiring",
@@ -39,10 +58,13 @@ class RecruitmentAgent(BaseWorkforceAgent):
         )
 
     def respond(self, query: str) -> Dict:
+        prompt = self.create_prompt(query)
+
         return {
             "agent": self.name,
-            "topic": "recruitment",
+            "topic": self.topic,
             "query": query,
+            "prompt": prompt,
             "response": (
                 "Recruitment can be improved through clear job "
                 "requirements, candidate sourcing, resume screening, "
@@ -57,6 +79,7 @@ class EmployeeRetentionAgent(BaseWorkforceAgent):
     def __init__(self):
         super().__init__(
             "Employee Retention Agent",
+            "employee retention",
             [
                 "retention",
                 "employee engagement",
@@ -69,10 +92,13 @@ class EmployeeRetentionAgent(BaseWorkforceAgent):
         )
 
     def respond(self, query: str) -> Dict:
+        prompt = self.create_prompt(query)
+
         return {
             "agent": self.name,
-            "topic": "employee retention",
+            "topic": self.topic,
             "query": query,
+            "prompt": prompt,
             "response": (
                 "Employee retention can be strengthened through "
                 "career development, recognition, employee engagement, "
@@ -87,6 +113,7 @@ class WorkforcePlanningAgent(BaseWorkforceAgent):
     def __init__(self):
         super().__init__(
             "Workforce Planning Agent",
+            "workforce planning",
             [
                 "workforce planning",
                 "staffing",
@@ -99,10 +126,13 @@ class WorkforcePlanningAgent(BaseWorkforceAgent):
         )
 
     def respond(self, query: str) -> Dict:
+        prompt = self.create_prompt(query)
+
         return {
             "agent": self.name,
-            "topic": "workforce planning",
+            "topic": self.topic,
             "query": query,
+            "prompt": prompt,
             "response": (
                 "Workforce planning involves forecasting staffing "
                 "requirements, identifying skill gaps, evaluating "
